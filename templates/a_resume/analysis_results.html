@@ -1,0 +1,463 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load resume_filters %}
+
+{% block title %}Analysis Results - Resume Analyzer{% endblock %}
+
+{% block extra_css %}
+<style>
+    .score-circle {
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        font-weight: bold;
+        color: white;
+        margin: 0 auto;
+    }
+    
+    .score-excellent { background: linear-gradient(135deg, #28a745, #20c997); }
+    .score-good { background: linear-gradient(135deg, #17a2b8, #007bff); }
+    .score-average { background: linear-gradient(135deg, #ffc107, #fd7e14); }
+    .score-poor { background: linear-gradient(135deg, #dc3545, #e83e8c); }
+    
+    .info-card {
+        border: none;
+        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+        border-radius: 0.5rem;
+        transition: transform 0.2s ease-in-out;
+    }
+    
+    .info-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+    }
+    
+    .badge-custom {
+        font-size: 0.75rem;
+        padding: 0.25rem 0.5rem;
+    }
+    
+    .section-header {
+        border-bottom: 2px solid #007bff;
+        padding-bottom: 0.5rem;
+        margin-bottom: 1.5rem;
+    }
+    
+    .list-item {
+        padding: 0.5rem 0;
+        border-bottom: 1px solid #f8f9fa;
+    }
+    
+    .list-item:last-child {
+        border-bottom: none;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <!-- Header -->
+        <div class="row">
+            <div class="col-12">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <h1 class="fw-bold">Resume Analysis Results</h1>
+                        <p class="text-muted">AI-powered analysis of {{ analysis.filename }}</p>
+                    </div>
+                    <div>
+                        <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary me-2">
+                            <i class="fas fa-arrow-left"></i> Back to Dashboard
+                        </a>
+                        <button class="btn btn-primary" onclick="window.print()">
+                            <i class="fas fa-print"></i> Print Report
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Overall Score Section -->
+        <div class="row mb-5">
+            <div class="col-12">
+                <div class="card info-card">
+                    <div class="card-body p-5">
+                        <div class="row align-items-center">
+                            <div class="col-md-4 text-center">
+                                <div class="score-circle score-{% if analysis.overall_score >= 80 %}excellent{% elif analysis.overall_score >= 60 %}good{% elif analysis.overall_score >= 40 %}average{% else %}poor{% endif %}">
+                                    {{ analysis.overall_score|floatformat:0 }}%
+                                </div>
+                                <h4 class="mt-3 fw-bold">Overall Score</h4>
+                                <p class="text-muted">{{ analysis.summary.overall_rating|default:"Good" }}</p>
+                            </div>
+                            <div class="col-md-8">
+                                <h3 class="fw-bold mb-3">Analysis Summary</h3>
+                                <p class="mb-3">{{ analysis.summary.rating_description|default:"Your resume shows good potential with well-structured content." }}</p>
+                                
+                                <div class="row">
+                                    <div class="col-6">
+                                        <h6 class="text-success">
+                                            <i class="fas fa-check-circle"></i> Strengths
+                                        </h6>
+                                        <ul class="list-unstyled">
+                                            {% for strength in analysis.strengths %}
+                                            <li><i class="fas fa-check text-success"></i> {{ strength }}</li>
+                                            {% empty %}
+                                            <li><i class="fas fa-check text-success"></i> Clear formatting</li>
+                                            <li><i class="fas fa-check text-success"></i> Relevant experience</li>
+                                            {% endfor %}
+                                        </ul>
+                                    </div>
+                                    <div class="col-6">
+                                        <h6 class="text-warning">
+                                            <i class="fas fa-exclamation-triangle"></i> Areas for Improvement
+                                        </h6>
+                                        <ul class="list-unstyled">
+                                            {% for weakness in analysis.weaknesses %}
+                                            <li><i class="fas fa-arrow-up text-warning"></i> {{ weakness }}</li>
+                                            {% empty %}
+                                            <li><i class="fas fa-arrow-up text-warning"></i> Keywords optimization</li>
+                                            <li><i class="fas fa-arrow-up text-warning"></i> Quantified achievements</li>
+                                            {% endfor %}
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Detailed Scores -->
+        <div class="row g-4 mb-5">
+            <div class="col-md-6 col-lg-3">
+                <div class="card text-center h-100 info-card">
+                    <div class="card-body">
+                        <div class="display-4 text-primary">{{ analysis.skill_score|floatformat:0 }}%</div>
+                        <h5 class="fw-bold">Skills</h5>
+                        <p class="text-muted small">Technical and soft skills coverage</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="card text-center h-100 info-card">
+                    <div class="card-body">
+                        <div class="display-4 text-success">{{ analysis.experience_score|floatformat:0 }}%</div>
+                        <h5 class="fw-bold">Experience</h5>
+                        <p class="text-muted small">Work experience quality and depth</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="card text-center h-100 info-card">
+                    <div class="card-body">
+                        <div class="display-4 text-info">{{ analysis.education_score|floatformat:0 }}%</div>
+                        <h5 class="fw-bold">Education</h5>
+                        <p class="text-muted small">Educational background completeness</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="card text-center h-100 info-card">
+                    <div class="card-body">
+                        <div class="display-4 text-warning">{{ analysis.ats_score|floatformat:0 }}%</div>
+                        <h5 class="fw-bold">Contact Info</h5>
+                        <p class="text-muted small">Contact information completeness</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Extracted Information -->
+        <div class="row g-4 mb-5">
+            <!-- Personal Information -->
+            <div class="col-md-6">
+                <div class="card info-card h-100">
+                    <div class="card-body">
+                        <h5 class="section-header">
+                            <i class="fas fa-user text-primary"></i> Personal Information
+                        </h5>
+                        <div class="list-item">
+                            <strong>Name:</strong> {{ analysis.full_name|default:"Not provided" }}
+                        </div>
+                        <div class="list-item">
+                            <strong>Email:</strong> {{ analysis.email_address|default:"Not provided" }}
+                        </div>
+                        <div class="list-item">
+                            <strong>Phone:</strong> {{ analysis.phone_number|default:"Not provided" }}
+                        </div>
+                        <div class="list-item">
+                            <strong>Languages:</strong>
+                            {% if analysis.languages_spoken %}
+                                {% for language in analysis.languages_spoken %}
+                                    <span class="badge bg-secondary badge-custom me-1">{{ language }}</span>
+                                {% endfor %}
+                            {% else %}
+                                <span class="text-muted">Not specified</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Skills -->
+            <div class="col-md-6">
+                <div class="card info-card h-100">
+                    <div class="card-body">
+                        <h5 class="section-header">
+                            <i class="fas fa-cogs text-success"></i> Skills ({{ analysis.skills|length }})
+                        </h5>
+                        <div class="skills-container">
+                            {% if analysis.skills %}
+                                {% for skill in analysis.skills %}
+                                    <span class="badge bg-primary badge-custom me-1 mb-1">{{ skill }}</span>
+                                {% endfor %}
+                            {% else %}
+                                <p class="text-muted">No skills extracted</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Work Experience -->
+        <div class="row mb-5">
+            <div class="col-12">
+                <div class="card info-card">
+                    <div class="card-body">
+                        <h5 class="section-header">
+                            <i class="fas fa-briefcase text-info"></i> Work Experience ({{ analysis.work_experience|length }})
+                        </h5>
+                        {% if analysis.work_experience %}
+                            {% for experience in analysis.work_experience %}
+                                <div class="list-item">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <h6 class="fw-bold mb-1">{{ experience|experience_position }}</h6>
+                                            <p class="text-muted mb-1">{{ experience|experience_company }}</p>
+                                            <small class="text-muted">{{ experience|experience_duration }}</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        {% else %}
+                            <p class="text-muted">No work experience extracted</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Education & Projects -->
+        <div class="row g-4 mb-5">
+            <!-- Education -->
+            <div class="col-md-6">
+                <div class="card info-card h-100">
+                    <div class="card-body">
+                        <h5 class="section-header">
+                            <i class="fas fa-graduation-cap text-warning"></i> Education ({{ analysis.education_details|length }})
+                        </h5>
+                        {% if analysis.education_details %}
+                            {% for education in analysis.education_details %}
+                                <div class="list-item">
+                                    <h6 class="fw-bold mb-1">{{ education|education_degree }}</h6>
+                                    <p class="text-muted mb-1">{{ education|education_institution }}</p>
+                                    <small class="text-muted">{{ education|education_year }}</small>
+                                </div>
+                            {% endfor %}
+                        {% else %}
+                            <p class="text-muted">No education details extracted</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Projects -->
+            <div class="col-md-6">
+                <div class="card info-card h-100">
+                    <div class="card-body">
+                        <h5 class="section-header">
+                            <i class="fas fa-project-diagram text-danger"></i> Projects ({{ analysis.projects|length }})
+                        </h5>
+                        {% if analysis.projects %}
+                            {% for project in analysis.projects %}
+                                <div class="list-item">
+                                    <h6 class="fw-bold mb-1">{{ project|project_name }}</h6>
+                                    {% with desc=project|project_description %}
+                                        {% if desc %}
+                                            <p class="text-muted small mb-1">{{ desc }}</p>
+                                        {% endif %}
+                                    {% endwith %}
+                                    {% with duration=project|project_duration %}
+                                        {% if duration %}
+                                            <small class="text-muted d-block">Duration: {{ duration }}</small>
+                                        {% endif %}
+                                    {% endwith %}
+                                    {% with techs=project|project_technologies %}
+                                        {% if techs %}
+                                            <div class="mt-2">
+                                                {% for tech in techs %}
+                                                    <span class="badge bg-info badge-custom me-1">{{ tech }}</span>
+                                                {% endfor %}
+                                            </div>
+                                        {% endif %}
+                                    {% endwith %}
+                                </div>
+                            {% endfor %}
+                        {% else %}
+                            <p class="text-muted">No projects extracted</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Certifications & Achievements -->
+        <div class="row g-4 mb-5">
+            <!-- Certifications -->
+            <div class="col-md-6">
+                <div class="card info-card h-100">
+                    <div class="card-body">
+                        <h5 class="section-header">
+                            <i class="fas fa-certificate text-success"></i> Certifications ({{ analysis.certifications|length }})
+                        </h5>
+                        {% if analysis.certifications %}
+                            <div class="certifications-container">
+                                {% for certification in analysis.certifications %}
+                                    <span class="badge bg-success badge-custom me-1 mb-1">{{ certification }}</span>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <p class="text-muted">No certifications extracted</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Achievements -->
+            <div class="col-md-6">
+                <div class="card info-card h-100">
+                    <div class="card-body">
+                        <h5 class="section-header">
+                            <i class="fas fa-trophy text-warning"></i> Achievements ({{ analysis.achievements|length }})
+                        </h5>
+                        {% if analysis.achievements %}
+                            {% for achievement in analysis.achievements %}
+                                <div class="list-item">
+                                    <p class="mb-0">{{ achievement }}</p>
+                                </div>
+                            {% endfor %}
+                        {% else %}
+                            <p class="text-muted">No achievements extracted</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Recommendations -->
+        <div class="row mb-5">
+            <div class="col-12">
+                <div class="card info-card">
+                    <div class="card-body">
+                        <h5 class="section-header">
+                            <i class="fas fa-lightbulb text-primary"></i> Recommendations
+                        </h5>
+                        {% if analysis.recommendations %}
+                            <div class="row g-4">
+                                {% for recommendation in analysis.recommendations %}
+                                    <div class="col-md-6 col-lg-4">
+                                        <div class="card h-100 border-start border-4 
+                                             {% if recommendation.priority == 'high' %}border-danger
+                                             {% elif recommendation.priority == 'medium' %}border-warning
+                                             {% else %}border-info{% endif %}">
+                                            <div class="card-body">
+                                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                                    <h6 class="fw-bold">{{ recommendation.title }}</h6>
+                                                    <span class="badge 
+                                                          {% if recommendation.priority == 'high' %}bg-danger
+                                                          {% elif recommendation.priority == 'medium' %}bg-warning
+                                                          {% else %}bg-info{% endif %} badge-custom">
+                                                        {{ recommendation.priority|capfirst }}
+                                                    </span>
+                                                </div>
+                                                <p class="text-muted small mb-3">{{ recommendation.description }}</p>
+                                                {% if recommendation.action_items %}
+                                                    <ul class="list-unstyled small">
+                                                        {% for action in recommendation.action_items %}
+                                                            <li><i class="fas fa-check-circle text-success"></i> {{ action }}</li>
+                                                        {% endfor %}
+                                                    </ul>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <p class="text-muted">No specific recommendations available</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Additional Information -->
+        {% if analysis.hobbies_interests %}
+        <div class="row mb-5">
+            <div class="col-12">
+                <div class="card info-card">
+                    <div class="card-body">
+                        <h5 class="section-header">
+                            <i class="fas fa-heart text-danger"></i> Hobbies & Interests
+                        </h5>
+                        <div class="hobbies-container">
+                            {% for hobby in analysis.hobbies_interests %}
+                                <span class="badge bg-light text-dark badge-custom me-1 mb-1">{{ hobby }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Analysis Metadata -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card info-card">
+                    <div class="card-body">
+                        <h5 class="section-header">
+                            <i class="fas fa-info-circle text-secondary"></i> Analysis Details
+                        </h5>
+                        <div class="row text-center">
+                            <div class="col-md-3">
+                                <h6 class="fw-bold">{{ analysis.word_count|default:0 }}</h6>
+                                <p class="text-muted small">Words Analyzed</p>
+                            </div>
+                            <div class="col-md-3">
+                                <h6 class="fw-bold">{{ analysis.created_at|date:"M d, Y" }}</h6>
+                                <p class="text-muted small">Analysis Date</p>
+                            </div>
+                            <div class="col-md-3">
+                                <h6 class="fw-bold">{{ analysis.status|capfirst }}</h6>
+                                <p class="text-muted small">Status</p>
+                            </div>
+                            <div class="col-md-3">
+                                <h6 class="fw-bold">AI-Powered</h6>
+                                <p class="text-muted small">Analysis Type</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
